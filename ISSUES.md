@@ -41,3 +41,14 @@ One row per issue found while testing the agent today. Status is one of **fixed 
 |---|---|---|
 | 21 | The agent retries a rate-limited provider with backoff before falling through, which costs time on a short task window. | The retry is what makes a rate limit survivable at all, and the chain now leads with AI Pipe, the provider that answers, so the cost is rarely paid. Removing it would turn a temporary 429 into a lost task. |
 | 22 | An answer that cannot be derived is sent as the model's answer rather than withheld. | A withheld answer and a wrong answer both score zero, but the wrong one gets the bot's feedback, which the retry loop can use. Silence gets nothing. Hashes are always derivable, so the hash protection is unaffected. |
+
+## Temporary change: provider order for tonight (2026-12-13, 20:06 IST)
+The chain is groq -> aipipe -> gemini until the quotas recover. Before tonight it was aipipe -> gemini -> groq.
+
+Why: AI Pipe answered "429 You exceeded your current quota" on nearly every call today, and the Gemini key is out until 13:30 tomorrow. With that order a task tonight spent a minute or more in retries before reaching the provider that actually answers, and on a short task window that is the difference between an answer and no answer. The exact-value protection does not depend on which provider answers: the agent derives hashes and numbers itself, so a fallback answer cannot smuggle in a fabricated value.
+
+How it was done: the .env file only. The three provider blocks were rotated in place (LLM_*, LLM2_*, LLM3_*), with the keys moved with them. No code change, no new provider, no change to retry or deadline settings. The startup banner now prints the chain, so the order is visible in the log on every start.
+
+How to restore: put aipipe back as primary, gemini second, groq third, then restart. The pre-change file is at /opt/tds-p2-agent/.backup-20261213-143206/env. Restore it, restart, and confirm the banner shows aipipe -> gemini -> groq.
+
+Status: temporary, to be reverted when the AI Pipe and Gemini quotas recover (Gemini after 13:30 on 14 December).
