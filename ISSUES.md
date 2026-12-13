@@ -52,3 +52,5 @@ How it was done: the .env file only. The three provider blocks were rotated in p
 How to restore: put aipipe back as primary, gemini second, groq third, then restart. The pre-change file is at /opt/tds-p2-agent/.backup-20261213-143206/env. Restore it, restart, and confirm the banner shows aipipe -> gemini -> groq.
 
 Status: temporary, to be reverted when the AI Pipe and Gemini quotas recover (Gemini after 13:30 on 14 December).
+
+Suite note for the same change: GF01 and GF02 assert that groq answers when it is a fallback, which is not true while groq is the primary; they now report a skip with the reason instead of failing on a moved chain (GF02 also compared a provider dict to a string and could never pass, fixed). NA01 needed three stubbed model replies because the solver asks more than once for one task; the agent side was correct.
